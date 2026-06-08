@@ -50,7 +50,7 @@ export default async function CSPage() {
                                     </Badge>
                                 </div>
                                 <div className="text-sm text-slate-500">
-                                    {ticket.product.model} - {ticket.customer.name}
+                                    {ticket.product?.model || 'Unknown Product'} - {ticket.customer?.name || 'Unknown Customer'}
                                 </div>
                             </div>
                             <div className="flex items-center gap-4">

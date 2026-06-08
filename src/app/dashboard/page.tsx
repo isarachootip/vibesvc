@@ -93,7 +93,7 @@ export default async function DashboardPage() {
                                         </p>
                                     </div>
                                     <div className="ml-auto font-medium text-sm text-slate-600">
-                                        {ticket.customer.name}
+                                        {ticket.customer?.name || 'Unknown Customer'}
                                     </div>
                                     <div className="ml-4 text-xs text-slate-400">
                                         {new Date(ticket.updatedAt).toLocaleDateString()}
