@@ -1,0 +1,592 @@
+
+
+
+
+1. Purpose and Scope
+This Functional Design Document (FDD) describes the end-to-end functional requirements and behavior of the Service Center Repair Management module within the (CDS) POS Offline system. It serves as the primary reference for development, testing, and stakeholder alignment.
+The system manages the complete lifecycle of a repair job order — from customer intake at the branch (CS), routing to Distribution Center (DC) or Vendor, repair quotation and approval, through to customer return — all tracked via a real-time status engine that operates in both online and offline POS environments.
+
+1.1 System Context
+
+
+2. Process Flow Overview
+The repair job flow covers 3 main routing paths and a unified status tracking engine. The diagram below represents the swim-lane process extracted from the Service Center flow chart.
+
+
+
+
+Step 1: Customer Intake & Repair Receipt Issuance
+
+Step 2: CS Handover to GR / Routing Decision
+
+Step 3A: DC Path – DC Receives from Branch
+
+Step 3B: Vendor Direct Path – Vendor Receives from Branch
+
+Step 4: DC Dispatches to Vendor (DC Path Only)
+
+Step 5: Vendor Quotation & Branch Records Vendor Receipt
+
+Step 6: Customer Approval Decision
+This is a key decision point in the flow. Customer is informed of repair cost and makes an approval decision.
+
+
+Step 7: Vendor Performs Repair & Returns Item
+
+Step 8: GR Delivers to CS & Location Storage
+
+Step 9: Customer Collects Repaired Item – Job Closed
+
+
+3. Status Tracking Engine (ST)
+Every transaction step transitions the Job Order to a specific status code. The status is visible to all actors with appropriate system access and drives the workflow gates.
+
+
+
+4. Functional Requirements
+FR-001: Repair Job Order Management
+
+FR-002: Repair Channel Routing
+
+FR-003: Vendor Quotation & Customer Approval
+
+FR-004: Repair Completion & Item Return
+
+FR-005: Notifications & Email
+
+FR-006: Offline POS Capability
+
+
+5. Key Data Fields & Recording Requirements
+The following table defines the mandatory data fields to be captured at each key transaction step:
+
+
+
+6. Non-Functional Requirements
+
+
+7. Integration Points
+The Service Center module integrates with the following systems:
+
+
+
+8. Business Rules
+
+
+9. Assumptions & Constraints
+9.1 Assumptions
+The business process flow as documented in Chart_and_Diagram_updated.xlsx is approved by CDS and represents the final 'as-designed' state.
+DC and GR are managed by the same operational team; GR is the system user for DC-side activities.
+Vendor communication is via email notification; full Vendor portal integration is out of scope for V1.
+Customer approval and payment are handled in-person at the branch; remote/digital approval is out of scope for V1.
+POS Offline sync will use a conflict-resolution strategy to be confirmed during design phase.
+Branch staff (CS) have been trained on POS Offline system basics.
+
+9.2 Constraints
+POS Offline system must support offline mode for at least 24 hours without degraded core functionality.
+All data exchange with external Vendor is email-based for V1; API integration with Vendor systems is not in scope.
+The system must comply with CDS data privacy and security policies.
+Development must use the agreed Cenergy technology stack (to be confirmed during design phase).
+
+
+10. Open Items & Decisions Required
+
+FDD-CNG-SOW2026040-SC-001  |  Version 1.00  |  Cenergy Innovation Limited  |  Confidential
+OVERALL FUNCTIONAL DESIGN DOCUMENT
+(CDS) POS Offline – Service Center Repair Management
+Document ID
+FDD-CNG-SOW2026040-SC-001
+Project
+(CDS) POS Offline – Service Center Module
+Client
+Central Department Store Company Limited (CDS)
+Prepared by
+Cenergy Innovation Limited
+Version
+1.00
+Date
+June 2026
+Status
+DRAFT
+Actor
+Code
+System Role
+Primary Functions
+Customer / ลูกค้า
+CUST
+External
+Bring item for repair, approve quotation, make payment, collect item
+Branch / Service Center
+CS
+POS Offline
+Intake, receipt issuance, channel routing, approval recording, customer handover
+Distribution Center
+DC / GR
+GR System
+Receive from branch, log DC, dispatch to Vendor, record receipt/return timestamps
+Vendor
+Vendor
+External / Email
+Receive item, quote repair cost, repair, return item to branch/DC
+2.1  Swim-Lane Summary
+Lane
+Key Steps (in order)
+ลูกค้า
+Bring item → Acknowledge repair info → Decide & Approve/Reject → Make Payment → Collect repaired item
+CS (สาขา)
+Receive item → Issue repair receipt → Record handover to GR → Select channel (DC or Vendor) → Record Vendor receipt → Request customer approval → Record approval result → Notify Vendor → Record customer collection → CLOSED
+DC (GR)
+Receive item from CS → Open DC Log → Record DC receipt timestamp → Receive Vendor quotation → Record Vendor receipt → Record Vendor return → Deliver to CS → Record location storage
+Vendor
+Collect from branch or DC → Quote repair cost → Send quotation to branch → (If approved) Repair item → Return repaired item to branch/DC → (If rejected) Return item unrepaired
+2.2  Process Steps Detail
+Attribute
+Description
+Trigger
+Customer walks in with item to be repaired at the CS branch
+Actor
+CS (Branch Staff)
+System Action
+CS creates repair job order in POS Offline system System issues Repair Receipt (ใบรับงานซ่อม) with unique Job Order ID System records: Item details, Customer info, Date-Time stamp
+Status Set
+ST = CS สาขาส่งซ่อม
+Output
+Printed/Digital Repair Receipt for customer
+Attribute
+Description
+Trigger
+CS prepares item for dispatch to repair channel
+Actor
+CS, GR (Distribution Center)
+System Action
+CS records handover: CS ส่งมอบสินค้า / GR รับสินค้า GR opens DC Log entry for the job order GR selects routing channel:   - Route A: via DC → DC picks up item from branch   - Route B: Vendor direct → Vendor picks up item from branch
+Status Set (Route A)
+ST = สาขา รอ DC มารับสินค้า
+Status Set (Route B)
+ST = สาขา รอ Vendor มารับสินค้า
+Output
+DC Log opened; routing channel recorded in system
+Attribute
+Description
+Trigger
+DC driver arrives at branch to collect repair item
+Actor
+DC / GR
+System Action
+GR records: GR บันทึก DC รับสินค้าซ่อม วันที่-เวลา Timestamp recorded for DC pickup System status updated
+Status Set
+ST = DC มารับสินค้าจากสาขาแล้ว
+Next Step
+DC routes item to Vendor for repair
+Attribute
+Description
+Trigger
+Vendor representative arrives at branch to collect item directly
+Actor
+CS, Vendor
+System Action
+GR records: GR บันทึก Vendor รับสินค้าซ่อม วันที่-เวลา GR sends repair notification email to Vendor Timestamp recorded
+Status Set
+ST = สาขา รอ Vendor ตีราคา
+Attribute
+Description
+Trigger
+DC is ready to dispatch item to Vendor
+Actor
+DC / GR
+System Action
+DC records receipt of item into DC storage: GR บันทึกรับสินค้าซ่อมเข้าที่ DC วันที่-เวลา GR sends repair notification email to Vendor GR records Vendor pickup: GR บันทึก Vendor รับสินค้าซ่อม วันที่-เวลา
+Status Set (awaiting Vendor)
+ST = DC รอ Vendor มารับสินค้า
+Status Set (after Vendor pickup)
+ST = DC รอ Vendor ตีราคา
+Attribute
+Description
+Trigger
+Vendor has received the item and assessed the repair cost
+Actor
+Vendor, CS (Branch)
+System Action
+Vendor quotes repair cost and sends itemized list back to branch CS records receipt: CS บันทึก Vendor รับสินค้าซ่อม วันที่-เวลา
+Status Set
+ST = สาขาขออนุมัติราคาจากลูกค้า
+Data Captured
+Vendor quotation amount, date-time received
+Attribute
+Description
+Trigger
+Branch staff informs customer of Vendor's repair quotation
+Actor
+Customer (CUST), CS
+System Action
+Customer is presented with repair information (ลูกค้ารับทราบข้อมูลการซ่อม) Customer decides: APPROVE or REJECT CS records result: CS บันทึกผลการอนุมัติ วันที่ เวลา
+
+✅  ลูกค้าอนุมัติ (Customer APPROVES)
+❌  ลูกค้าไม่อนุมัติ (Customer REJECTS)
+Action
+Customer makes payment and submits proof (ลูกค้าชำระเงินส่งหลักฐาน) CS records approval result CS notifies Vendor of approval GR records confirmation: GR บันทึกการยืนยันการแจ้ง Vendor ชื่อผู้รับทราบ วันที่-เวลา Vendor proceeds with repair
+CS notifies Vendor of rejection Vendor returns item unrepaired to branch/DC GR records return receipt GR delivers item back to CS CS records customer collection of unrepaired item ST = Closed
+Status
+ST = สาขาแจ้งผลการอนุมัติ Vendor
+ST = สาขารอ Vendor ส่งคืนสินค้า (ไม่อนุมัติซ่อม)
+Attribute
+Description
+Trigger
+Customer has approved; Vendor proceeds with repair work
+Actor
+Vendor, DC/GR
+System Action
+Vendor performs repair and returns item to branch or DC Two return paths:   - Return to Branch: Vendor ดำเนินการซ่อมและส่งคืนสินค้ากลับสาขา   - Return to DC: Vendor returns to DC → DC delivers to branch GR records return: GR บันทึกรับสินค้าคืนจาก DC/Vendor (ผู้ส่งมอบ ผู้รับ วันที่-เวลา)
+Status Set
+ST = สาขารอ Vendor ส่งคืนสินค้าซ่อมเสร็จ
+Attribute
+Description
+Trigger
+GR has received repaired item from Vendor/DC and needs to deliver to CS branch
+Actor
+GR, CS
+System Action
+GR delivers item to CS: GR ส่งมอบให้ CS GR records storage location: บันทึก Location ที่เก็บ CS records receipt from GR: ST = CS รับสินค้าส่งซ่อมคืนจาก GR
+Status Set
+ST = สาขารอลูกค้ารับสินค้าคืน
+Attribute
+Description
+Trigger
+Customer arrives at branch to collect repaired item
+Actor
+Customer, CS
+System Action
+CS records customer receipt: CS บันทึกลูกค้ารับสินค้าคืนจากสาขา Fields recorded: ผู้ส่งมอบ (Handover person), ผู้รับ (Receiver), วันที่-เวลา (Date-Time) Job Order status set to CLOSED
+Final Status
+ST = Closed  (ลูกค้ารับสินค้าคืนแล้ว)
+#
+Status Description (Thai)
+Set By
+Trigger
+Next Expected Action
+1
+ST = CS สาขาส่งซ่อม
+CS
+Job intake
+GR picks up item
+2
+ST = สาขา รอ DC มารับสินค้า
+GR
+Route=DC selected
+DC arrives at branch
+3
+ST = สาขา รอ Vendor มารับสินค้า
+CS/GR
+Route=Vendor selected
+Vendor arrives at branch
+4
+ST = DC มารับสินค้าจากสาขาแล้ว
+GR
+DC collected from branch
+DC routes to Vendor
+5
+ST = DC รอ Vendor มารับสินค้า
+GR
+DC in DC storage
+Vendor collects from DC
+6
+ST = สาขา รอ Vendor ตีราคา
+CS
+Vendor received item (direct)
+Vendor sends quotation
+7
+ST = DC รอ Vendor ตีราคา
+GR
+Vendor received from DC
+Vendor sends quotation
+8
+ST = สาขาขออนุมัติราคาจากลูกค้า
+CS
+Quotation received
+Customer approves/rejects
+9
+ST = สาขาแจ้งผลการอนุมัติ Vendor
+CS
+Customer approved
+Vendor starts repair
+10
+ST = สาขารอ Vendor ส่งคืนสินค้า (ไม่อนุมัติซ่อม)
+CS
+Customer rejected
+Vendor returns item
+11
+ST = สาขารอ Vendor ส่งคืนสินค้าซ่อมเสร็จ
+GR/CS
+Approval confirmed
+Vendor returns repaired item
+12
+ST = สาขารอลูกค้ารับสินค้าคืน
+CS/GR
+Item received back at branch
+Customer collects
+13
+ST = Closed  (ลูกค้ารับสินค้าคืนแล้ว)
+CS
+Customer collected item
+— END —
+Req ID
+Requirement
+FR-001-01
+System shall allow CS staff to create a new Repair Job Order with: Customer info, Item description, Branch code, Date-Time stamp
+FR-001-02
+System shall auto-generate a unique Job Order ID (format: JO-YYYYMMDD-NNNN or as configured)
+FR-001-03
+System shall generate and print/display a Repair Receipt (ใบรับงานซ่อม) upon job creation
+FR-001-04
+System shall support offline job creation; data syncs to server when connectivity is restored
+FR-001-05
+System shall track all status transitions with actor ID and timestamp for full audit trail
+Req ID
+Requirement
+FR-002-01
+System shall allow GR to select repair channel: (1) Via DC, or (2) Vendor Direct
+FR-002-02
+System shall open a DC Log entry for each job routed through DC, recording DC code and timestamp
+FR-002-03
+System shall record CS handover: CS ส่งมอบสินค้า / GR รับสินค้า with timestamp
+FR-002-04
+System shall trigger automatic status update upon channel selection
+FR-002-05
+System shall support re-routing if the original channel is changed before Vendor pickup (with approval)
+Req ID
+Requirement
+FR-003-01
+System shall allow CS to record Vendor quotation amount and receipt date-time
+FR-003-02
+System shall display repair cost information to CS for customer communication
+FR-003-03
+System shall capture customer decision: Approve (อนุมัติ) or Reject (ไม่อนุมัติ)
+FR-003-04
+If Approved: system records payment info (ลูกค้าชำระเงินส่งหลักฐาน) and updates status
+FR-003-05
+If Rejected: system triggers return flow and notifies relevant actors
+FR-003-06
+System shall allow GR to record approval confirmation sent to Vendor: ชื่อผู้รับทราบ, วันที่-เวลา
+Req ID
+Requirement
+FR-004-01
+System shall allow GR to record return of repaired item: ผู้ส่งมอบ, ผู้รับ, วันที่-เวลา
+FR-004-02
+System shall support two return paths: Vendor → Branch direct OR Vendor → DC → Branch
+FR-004-03
+GR shall record item delivery to CS and storage location (บันทึก Location ที่เก็บ)
+FR-004-04
+CS shall record customer collection of repaired item with handover details
+FR-004-05
+System shall close the job order (ST = Closed) upon confirmed customer receipt
+FR-004-06
+System shall prevent manual CLOSED if required steps are incomplete (enforce workflow gates)
+Req ID
+Requirement
+FR-005-01
+System shall auto-send repair notification email (เมล์ใบแจ้งซ่อม) to Vendor upon dispatch
+FR-005-02
+Email shall include: Job Order ID, Item details, Branch code, Contact person, Expected repair timeline
+FR-005-03
+System shall notify CS when Vendor submits quotation (in-app notification or email)
+FR-005-04
+System shall record acknowledgement of notification delivery (ชื่อผู้รับทราบ)
+Req ID
+Requirement
+FR-006-01
+System shall allow CS to create and update job orders while offline
+FR-006-02
+All offline transactions shall be queued and synced automatically when connectivity is restored
+FR-006-03
+System shall detect and resolve sync conflicts (last-write-wins or configurable merge policy)
+FR-006-04
+Offline mode indicator shall be visible in UI at all times during disconnection
+FR-006-05
+Critical notifications (Vendor quotation, return confirmation) shall be delivered upon reconnection
+Step
+Actor
+Fields to Record
+Mandatory
+System / Manual
+Job Intake
+CS
+Job Order ID, Customer name, Item description, Branch code, Date-Time
+Yes
+System (auto)
+Repair Receipt
+CS
+Receipt No., Job Order ID, Customer signature (optional)
+Yes
+System (auto)
+CS Handover
+CS/GR
+Handover person, Receiver, Date-Time
+Yes
+Manual
+GR DC Log Open
+GR
+DC code, Log ID, Date-Time
+Yes
+System (auto)
+DC Receipt
+GR
+DC pickup timestamp, Driver ID
+Yes
+Manual
+Vendor Receipt
+GR/CS
+Vendor name, Receipt Date-Time
+Yes
+Manual
+Quotation
+CS
+Quotation amount, Received Date-Time
+Yes
+Manual
+Customer Approval
+CS
+Approve/Reject, Customer name, Date-Time
+Yes
+Manual
+Payment
+CS
+Payment amount, Payment method, Proof ref.
+Yes
+Manual
+Approval to Vendor
+GR
+Receiver name at Vendor, Notification Date-Time
+Yes
+Manual
+Return Receipt
+GR
+Sender, Receiver, Date-Time, Condition
+Yes
+Manual
+Location Storage
+GR
+Storage Location code
+Yes
+Manual
+Customer Collection
+CS
+Handover person, Customer (receiver), Date-Time
+Yes
+Manual
+Req ID
+Category
+Requirement
+NFR-001
+Performance
+Job order creation and status update shall complete within 2 seconds under normal network conditions
+NFR-002
+Availability
+System shall achieve 99.5% uptime during business hours (06:00–24:00)
+NFR-003
+Offline Resilience
+All CS branch functions shall be fully operational for up to 24 hours without network connectivity
+NFR-004
+Data Integrity
+No job order records shall be lost during offline-to-online sync; conflict resolution policy shall be documented
+NFR-005
+Security
+All API communications between CS, DC, and Vendor systems shall use HTTPS/TLS encryption
+NFR-006
+Audit Trail
+Every status change shall be logged with actor ID, IP, and timestamp; logs retained for minimum 3 years
+NFR-007
+Scalability
+System shall support up to 500 concurrent branch users across all CDS locations
+NFR-008
+Usability
+POS Offline UI shall be operable with minimal training; critical workflows completable in ≤ 5 screen taps/clicks
+Integration
+Source System
+Target System
+Method
+Data Exchanged
+CS → GR System
+POS Offline (CS)
+GR / DC System
+REST API
+Job Order ID, Item data, Routing channel
+GR → Vendor (Email)
+GR System
+Vendor (Email)
+SMTP / Email Gateway
+Repair notification, Job details, Contact info
+Vendor → GR (Quotation)
+Vendor
+GR System
+Manual entry / Portal
+Quotation amount, Repair estimate
+GR → CS (Status Sync)
+GR System
+POS Offline (CS)
+REST API / Sync
+Status updates, Timestamps, Location info
+POS Offline Sync
+Branch (CS)
+Central Server
+Background Sync
+Queued transactions, Status changes
+Rule ID
+Business Rule
+BR-001
+A Job Order cannot progress past 'GR จัดช่องทางส่งซ่อม' without a routing channel (DC or Vendor) being explicitly selected and recorded.
+BR-002
+Vendor quotation must be received and recorded (CS บันทึก Vendor รับสินค้าซ่อม) before the customer approval step can be triggered.
+BR-003
+Customer approval (อนุมัติ / ไม่อนุมัติ) is mandatory and cannot be skipped; the system must record the decision with date-time.
+BR-004
+If customer rejects the repair, the Vendor must return the item unrepaired; the return must follow the same routing path (Vendor → DC or Vendor → Branch).
+BR-005
+Payment evidence must be captured before the Vendor is notified of approval (FR-003-06 flow gate).
+BR-006
+A Job Order can only be set to ST = Closed when CS records confirmed customer collection with all mandatory fields.
+BR-007
+All timestamp fields (วันที่-เวลา) must be system-generated; manual override is not permitted without supervisor authorization.
+BR-008
+GR must record both the sender (ผู้ส่งมอบ) and receiver (ผู้รับ) at every physical handover point for chain-of-custody compliance.
+BR-009
+An open Job Order cannot be deleted; it may only be cancelled with a reason code and supervisor approval.
+#
+Topic
+Description / Question
+Owner
+Status
+1
+Job Order ID Format
+Define the Job Order ID numbering convention (prefix, date format, sequence reset policy)
+CDS IT
+Open
+2
+Offline Conflict Resolution
+Confirm merge strategy when same job is updated offline from multiple devices
+Cenergy
+Open
+3
+Vendor Quotation Format
+Define the structure of quotation data (free-text or itemized line items)
+CDS Operations
+Open
+4
+Customer Payment Method
+Confirm which payment methods are in scope (cash, card, QR)
+CDS Finance
+Open
+5
+Location Code Format
+Define branch storage location code structure for GR recording
+CDS Logistics
+Open
+6
+Cancel/Void Policy
+Define rules for job order cancellation and who can authorize
+CDS Operations
+Open
+7
+Reporting Requirements
+Identify standard reports needed (repair turnaround, status summary, Vendor performance)
+CDS Management
+Open

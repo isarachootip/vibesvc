@@ -1,0 +1,273 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Statement Of Work No. CNG-SOW2026040: Version 1.00
+
+Cenergy Innovation Limited
+919/11 55th Fl., Jewelry Trade Center Bldg., Silom Road, Silom, Bangrak, Bangkok 10500
+STATEMENT OF WORK
+SOW ID:
+CNG-SOW2026040
+Project Name:
+(CDS) POS Offline - Service Center Repair Management System (the "Project")
+Client Name:
+Central Department Store Company Limited (the "Client" or "CDS")
+Section A: Project Overview
+Section A: Project Overview
+Brief Project Description:
+The Project involves design, development, and implementation of a POS Offline system for the Service Center module, enabling end-to-end tracking of repair job orders from customer intake at the branch (CS), through distribution center (DC) routing, to vendor repair and return — all with timestamp-based status management and offline capability.
+Project Objective(s):
+1. Digitize and automate the repair job order flow across CS (Branch), DC (Distribution Center), and Vendor. 2. Enable offline POS operation to ensure business continuity at branches. 3. Provide real-time status tracking (ST) at each process stage. 4. Standardize the repair approval workflow including customer approval and payment. 5. Reduce manual tracking errors and improve repair turnaround visibility.
+Business Benefit(s):
+Qualitative: Improved customer service experience, reduced manual coordination, standardized repair process across all branches. Quantitative: Reduced repair processing time, improved traceability of repair items, elimination of lost-item incidents.
+Key Project Assumption(s):
+1. Client will provide access to relevant POS systems and APIs. 2. DC and Vendor systems integration points will be available for testing. 3. All business rules and approval flows will be confirmed during design phase.
+Key Project Risk(s):
+1. Scope creep due to evolving business requirements. 2. Integration complexity with existing POS and DC systems. 3. Offline sync conflict resolution may require additional design effort.
+Estimated Project Duration:
+X Month (TBD upon scope confirmation)
+Project Cost:
+Fixed Price: XXX THB (TBD)
+Section B: Project Governance Structure
+Section B: Project Governance Structure
+Section B: Project Governance Structure
+Role
+Central Department Store Company Limited (the "Client")
+Cenergy Innovation (the "Service Provider")
+Project Sponsor:
+Natira Boonsri
+Mohamed Rahmoune
+Project Owner:
+Alison Laurie Muyard
+Pattaraporn Chandao
+Project Manager:
+Atiwan Aussavasirisilp
+Martin John Turner / Jirapa Phosuwattanakul
+Section C: High Level Project Scope
+In Scope
+The Service Provider shall design, develop, and implement the Service Center Repair Management module within the POS Offline system. The key features/processes to be developed are:
+
+1. Repair Job Intake (CS - Branch Side)
+   - CS receives repair item from customer and issues a Repair Receipt (ใบรับงานซ่อม)
+   - CS determines repair channel: route to DC or directly to Vendor
+   - System records: CS ส่งมอบสินค้า / GR รับสินค้า (handover timestamp)
+
+2. Routing Decision: DC or Vendor (GR - Distribution Center)
+   - GR opens DC Log and records channel allocation
+   - Path A (via DC): DC picks up from branch, logs receipt with timestamp
+   - Path B (via Vendor direct): Vendor picks up from branch, logs receipt with timestamp
+   - GR sends repair notification email to Vendor
+
+3. Vendor Repair Process
+   - Vendor quotes repair cost and sends quotation back to branch
+   - Branch requests customer approval (CS บันทึก Vendor รับสินค้าซ่อม วันที่-เวลา)
+   - DC records: GR บันทึก Vendor รับสินค้าซ่อม วันที่-เวลา
+
+4. Customer Approval Flow
+   - Customer reviews repair cost information (ลูกค้ารับทราบข้อมูลการซ่อม)
+   - CS records approval result with timestamp (CS บันทึกผลการอนุมัติ วันที่ เวลา)
+   - Decision branch: ลูกค้าอนุมัติ (Yes) → Repair proceeds; ลูกค้าไม่อนุมัติ (No) → Return item
+   - Branch approves or rejects and notifies Vendor (GR บันทึกการยืนยันการแจ้ง Vendor)
+   - Customer payment and evidence submission (ลูกค้าชำระเงินส่งหลักฐาน)
+
+5. Repair Completion & Return
+   - Vendor repairs and returns item to branch/DC (Vendor ดำเนินการซ่อมและส่งคืนสินค้ากลับสาขา/DC)
+   - GR records receipt of repaired item from DC/Vendor (ผู้ส่งมอบ ผู้รับ วันที่-เวลา)
+   - GR delivers repaired item to CS and records Location storage (GR ส่งมอบให้ CS บันทึก Location ที่เก็บ)
+   - CS records customer receipt of repaired item (CS บันทึกลูกค้ารับสินค้าคืนจากสาขา)
+   - System status updated to: ST = Closed (ลูกค้ารับสินค้าคืนแล้ว)
+
+6. Status Tracking (ST) Throughout the Process
+   - ST = CS สาขาส่งซ่อม → ST = สาขา รอ DC มารับสินค้า → ST = DC มารับสินค้าจากสาขาแล้ว
+   - ST = สาขา รอ Vendor มารับสินค้า → ST = DC รอ Vendor มารับสินค้า
+   - ST = สาขา รอ Vendor ตีราคา → ST = DC รอ Vendor ตีราคา
+   - ST = สาขาขออนุมัติราคาจากลูกค้า → ST = สาขาแจ้งผลการอนุมัติ Vendor
+   - ST = สาขา รอ Vendor ส่งคืนสินค้าซ่อมเสร็จ → ST = สาขารอลูกค้ารับสินค้าคืน → ST = Closed
+Out of Scope
+Unless mutually agreed otherwise by the Parties, the following items are considered out of scope:
+- Financial reconciliation and accounts payable integration with Vendor invoicing
+- Vendor onboarding and Vendor master data management
+- External customer-facing mobile application or customer portal
+- Modifications to existing Warehouse Management System (WMS) beyond agreed integration points
+Section D: High Level Project Solution Architecture
+The system operates across three main actor domains:
+
+ลูกค้า (Customer)  ↔  สาขา / CS (Branch - Service Center)  ↔  DC (Distribution Center / GR)  ↔  Vendor
+
+Key System Components:
+- POS Offline Module: Handles branch-side job intake, customer approval, and return processing even without network
+- Service Center System: Central tracking engine for repair status (ST), timestamps, actor assignments
+- GR / DC Integration: Receives and dispatches repair items, logs DC/Vendor handover events
+- Vendor Integration: Quotation receipt, approval notification, repair completion update
+
+<Insert solution architecture diagram here>
+Section E: High Level Project Timeline / Workplan
+Section E: High Level Project Timeline / Workplan
+Section E: High Level Project Timeline / Workplan
+Section E: High Level Project Timeline / Workplan
+Phase
+Key Activities
+Duration (Est.)
+Milestone
+1. Design
+Requirements analysis, flow design, solution architecture, UI/UX wireframes
+X weeks
+Design sign-off
+2. Development
+Backend/Frontend development, DB schema, POS offline logic, API integration (DC, Vendor)
+X weeks
+Development complete
+3. Testing / UAT
+System testing, integration testing, UAT with client, bug fixes
+X weeks
+UAT sign-off
+4. Go-Live
+Deployment, training, hypercare support
+X weeks
+Go-Live
+Section F: Project Outputs / Deliverables
+Section F: Project Outputs / Deliverables
+Section F: Project Outputs / Deliverables
+No.
+Phase
+Outputs / Deliverables
+1
+Design
+Business Requirements Document, Process Flow Diagrams (Service Center Flow), UI/UX Wireframes, Solution Architecture Document
+2
+Development
+Configured POS Offline system with Service Center module, Source Code, Database Schema, API Integration Specifications
+3
+Testing / UAT
+Test Cases and Results, UAT Sign-off Document, Defect Tracking Report
+4
+Go-Live
+Deployed Production System, User Manual / Training Materials, Post Go-Live Support Plan
+Section G: Project Cost Estimation
+Section G: Project Cost Estimation
+Section G: Project Cost Estimation
+Section G: Project Cost Estimation
+Summary of Cost Estimation
+Summary of Cost Estimation
+Summary of Cost Estimation
+Summary of Cost Estimation
+No.
+Item Description
+Effort Estimation (Man-day)
+Cost Estimation (THB)
+1
+Technology (Development & Implementation)
+TBD
+TBD
+Total
+
+
+TBD THB
+Detail of Cost Estimation – Technology Roles
+Detail of Cost Estimation – Technology Roles
+Detail of Cost Estimation – Technology Roles
+Detail of Cost Estimation – Technology Roles
+Resource Role
+Effort Estimation (Man-day)
+Rate (THB/MD)
+Cost Estimation (THB)
+Business Solution Analyst
+
+6,500.00
+
+Tech Lead
+
+6,500.00
+
+Architecture
+
+6,500.00
+
+Backend Developer
+
+6,500.00
+
+Frontend Developer
+
+6,500.00
+
+Quality Assurance
+
+6,500.00
+
+Integration
+
+6,500.00
+
+Scrum Master / Project Manager
+
+6,500.00
+
+PMO
+
+6,500.00
+
+Dev Ops
+
+6,500.00
+
+Release Management
+
+6,500.00
+
+Total
+
+
+TBD THB
+Payment Milestones
+Payment Milestones
+Payment Milestones
+Milestone No.
+Invoice Description / Schedule
+Estimated Invoice Amount (THB, excl. VAT)
+1
+40% of the total Project Implementation Service Fee upon SOW sign-off
+TBD
+2
+40% of the total Project Implementation Service Fee upon development completion
+TBD
+3
+20% of the total Project Implementation Service Fee upon (a) go-live or (b) 30 days after UAT completion, whichever is earlier
+TBD
+Total
+
+TBD THB
+Section H: Project Assumptions
+1. Client will provide timely access to POS, DC, and Vendor system environments for integration and testing.
+2. Business process flows as described in the Service Center flow diagram (Chart_and_Diagram_updated.xlsx) are final and approved.
+3. Any changes to the repair routing flow post-design sign-off will be handled as change requests.
+4. Client will provide test data and dedicated UAT resources.
+Section J: Acceptance and Execution
+By signing this Statement of Work, the Parties hereto agree, accept, and cause this SOW to be duly executed by their authorized representatives and this SOW shall commercially become effective on the first date commencing work regardless of the actual execution date hereof.
+Central Department Store Company Limited (the "Client")
+Cenergy Innovation Limited (the "Service Provider")
+Signed by: Alison Laurie Muyard
+(Omnichannel Director)
+
+Concurred by: Atiwan Aussavasirisilp
+(Head of Omnichannel Marketing & Experience)
+Signed by: Mohamed Rahmoune
+(Chief Technology Officer)
+
+Concurred by: Pattaraporn Chandao
+(Head of Program Management)
+Siriporn Kasemwiboon (Financial Control Principal)
+Date: ___________________________
+Date: ___________________________

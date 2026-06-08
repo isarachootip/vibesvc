@@ -1,0 +1,147 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+
+model RepairTicket {
+  id            String      @id @default(cuid())
+  ticketNumber  String      @unique // e.g., REP-2024-001
+  status        String      // Using String for flexibility (enum RepairStatus in code)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  channel       String      // DIRECT_VENDOR or VIA_DC
+
+  // Customer Relation
+  customer      Customer    @relation(fields: [customerId], references: [id])
+  customerId    String
+
+  // Product Relation
+  product       Product     @relation(fields: [productId], references: [id])
+  productId     String
+
+  // Branch Relation
+  branchId      String?
+  branch        Branch?     @relation(fields: [branchId], references: [id])
+
+  // Vendor Relation
+  vendorId      String?
+  vendor        Vendor?     @relation(fields: [vendorId], references: [id])
+
+  // Quotation
+  quotationPartsCost Float?
+  quotationLaborCost Float?
+  quotationDesc      String?
+
+  // Logistics & Receivers
+  dcReceiver        String?
+  dcReceiveDate     DateTime?
+  vendorReceiver    String?
+  vendorReceiveDate DateTime?
+  
+  // Payment Details
+  paymentAmount      Float?
+  paymentMethod      String?   // CASH, CREDIT_CARD, PROMPT_PAY
+  paymentProofRef    String?
+
+  // Additional Receiver & Handover Info
+  csHandoverPerson   String?
+  grReceiverPerson   String?
+  vendorNotifiedAt   DateTime?
+  vendorNotifiedPerson String?
+  locationCode       String?
+
+  // Returns & Decisions
+  returnSender       String?
+  returnReceiver     String?
+  returnCondition    String?
+  customerDecision   String?   // APPROVED, REJECTED
+  
+  logs          StatusLog[]
+}
+
+model Customer {
+  id        String         @id @default(cuid())
+  name      String
+  phone     String
+  email     String?
+  address   String?
+  tickets   RepairTicket[]
+}
+
+model Product {
+  id              String         @id @default(cuid())
+  model           String
+  serialNumber    String
+  warrantyStatus  String         // IN_WARRANTY | OUT_OF_WARRANTY
+  issueDescription String
+  images          String[]       // Array of URLs
+  
+  damageType      String?        // e.g. "Screen Broken", "Power Issue"
+  accessories     String?        // e.g. "Charger, Bag"
+
+  // New Classification Fields
+  type            String?        // IN_NETWORK | OUT_OF_NETWORK
+  brand           String?        // Samsung, Manmaru, etc. (for Out-of-Network)
+  productType     String?        // Fridge, TV, Microwave (for Out-of-Network)
+  sku             String?        // For In-Network
+  barcode         String?        // For In-Network
+
+  tickets         RepairTicket[]
+}
+
+model StatusLog {
+  id        String       @id @default(cuid())
+  status    String
+  timestamp DateTime     @default(now())
+  updatedBy String       // User ID or name
+  notes     String?
+  
+  ticket    RepairTicket @relation(fields: [ticketId], references: [id])
+  ticketId  String
+}
+
+model Branch {
+  id        String   @id @default(cuid())
+  name      String
+  shortName String?  // Prefix for code generation
+  code      String   @unique // e.g., BKK-001
+  status    String   @default("OPEN") // OPEN, CLOSED
+  createdAt DateTime @default(now())
+  
+  users     User[]
+  tickets   RepairTicket[]
+}
+
+model User {
+  id        String   @id @default(cuid())
+  username  String   @unique
+  password  String
+  name      String
+  role      String   // ADMIN, STAFF, SUPERVISOR
+  createdAt DateTime @default(now())
+  
+  branchId  String?
+  branch    Branch?  @relation(fields: [branchId], references: [id])
+
+  vendorId  String?
+  vendor    Vendor?  @relation(fields: [vendorId], references: [id])
+}
+
+model Vendor {
+  id          String   @id @default(cuid())
+  name        String
+  code        String   @unique
+  contactName String?
+  phone       String?
+  address     String?
+  status      String   @default("ACTIVE")
+  createdAt   DateTime @default(now())
+  
+  users       User[]
+  tickets     RepairTicket[]
+}
