@@ -124,9 +124,12 @@ export async function createTicket(formData: FormData) {
 export async function getTickets() {
     const session = await getSession();
     const branchId = session?.user?.branchId;
+    const role = session?.user?.role;
 
     try {
-        const where: any = branchId ? { branchId } : {};
+        // DC and ADMIN can see all tickets across all branches
+        const isGlobal = role === 'DC' || role === 'ADMIN' || !branchId;
+        const where: any = isGlobal ? {} : { branchId };
 
         const tickets = await prisma.repairTicket.findMany({
             where,
@@ -425,6 +428,7 @@ export async function updateTicketStatus(ticketId: string, status: string, notes
         });
         revalidatePath("/cs");
         revalidatePath("/gr");
+        revalidatePath("/dc");
         revalidatePath("/vendor");
         return { success: true };
     } catch (error) {
@@ -438,12 +442,12 @@ export async function submitQuotation(ticketId: string, partsCost: number, labor
         await prisma.repairTicket.update({
             where: { id: ticketId },
             data: {
-                status: RepairStatus.ST6_BRANCH_WAIT_QUOTATION,
+                status: RepairStatus.ST8_PENDING_APPROVAL,
                 quotationPartsCost: partsCost,
                 quotationLaborCost: laborCost,
                 logs: {
                     create: {
-                        status: RepairStatus.ST6_BRANCH_WAIT_QUOTATION,
+                        status: RepairStatus.ST8_PENDING_APPROVAL,
                         updatedBy: "Vendor",
                         notes: `Quotation Submitted: Parts ${partsCost}, Labor ${laborCost}`
                     }
@@ -470,13 +474,13 @@ export async function customerApproveQuotation(ticketId: string, paymentAmount: 
                 customerDecision: "APPROVED",
                 paymentAmount,
                 paymentMethod,
-                paymentProofRef,
+                paymentProofRef: paymentProofRef || null,
                 vendorNotifiedAt: new Date(),
                 logs: {
                     create: {
                         status: RepairStatus.ST9_VENDOR_NOTIFIED,
                         updatedBy: "CS",
-                        notes: `Customer approved. Payment: ${paymentMethod} ${paymentAmount}`
+                        notes: `ลูกค้าอนุมัติแล้ว Payment: ${paymentMethod} ${paymentAmount}`
                     }
                 }
             }
@@ -501,7 +505,7 @@ export async function customerRejectQuotation(ticketId: string) {
                     create: {
                         status: RepairStatus.ST10_RETURN_UNREPAIRED,
                         updatedBy: "CS",
-                        notes: "Customer rejected repair cost."
+                        notes: "ลูกค้าปฏิเสธใบเสนอราคา"
                     }
                 }
             }

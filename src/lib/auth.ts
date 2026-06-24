@@ -51,7 +51,7 @@ export async function login(formData: FormData) {
     // Save to Cookie
     (await cookies()).set("session", session, { expires: new Date(Date.now() + 24 * 60 * 60 * 1000), httpOnly: true });
 
-    return { success: true };
+    return { success: true, role: user.role };
 }
 
 export async function logout() {

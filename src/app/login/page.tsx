@@ -7,7 +7,13 @@ export default function LoginPage() {
         "use server";
         const result = await login(formData);
         if (result.success) {
-            redirect("/dashboard");
+            // Redirect based on user role
+            const role = result.role;
+            if (role === 'CS') redirect("/cs");
+            else if (role === 'GR') redirect("/gr");
+            else if (role === 'DC') redirect("/dc");
+            else if (role === 'VENDOR') redirect("/vendor");
+            else redirect("/dashboard");
         } else {
             // Handle error (simple alert for POC, ideally set state)
             console.error("Login failed");

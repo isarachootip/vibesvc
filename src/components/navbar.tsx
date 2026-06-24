@@ -7,6 +7,7 @@ import { Button } from "./ui-components";
 export async function Navbar() {
     const session = await getSession();
     const user = session?.user;
+    const role = user?.role;
 
     return (
         <nav className="sticky top-0 z-50 glass">
@@ -19,14 +20,34 @@ export async function Navbar() {
                         <span className="text-slate-900 tracking-tight">ServiceCenter</span>
                     </Link>
                     <div className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
-                        <Link href="/dashboard" className="hover:text-blue-600 transition-colors">Dashboard</Link>
-                        <Link href="/cs" className="hover:text-blue-600 transition-colors">CS Portal</Link>
-                        <Link href="/gr" className="hover:text-blue-600 transition-colors">GR Logistics</Link>
-                        <Link href="/dc" className="hover:text-blue-600 transition-colors">DC Portal</Link>
-                        <Link href="/vendor" className="hover:text-blue-600 transition-colors">Vendor</Link>
-                        <Link href="/admin/users" className="hover:text-blue-600 transition-colors">Users</Link>
-                        <Link href="/admin/branches" className="hover:text-blue-600 transition-colors">Branches</Link>
-                        <Link href="/admin/vendors" className="hover:text-blue-600 transition-colors">Vendors</Link>
+                        {/* Dashboard - ADMIN only */}
+                        {(!role || role === 'ADMIN') && (
+                            <Link href="/dashboard" className="hover:text-blue-600 transition-colors">Dashboard</Link>
+                        )}
+                        {/* CS Portal - CS and ADMIN */}
+                        {(!role || role === 'CS' || role === 'ADMIN') && (
+                            <Link href="/cs" className="hover:text-blue-600 transition-colors">CS Portal</Link>
+                        )}
+                        {/* GR Logistics - GR and ADMIN */}
+                        {(!role || role === 'GR' || role === 'ADMIN') && (
+                            <Link href="/gr" className="hover:text-blue-600 transition-colors">GR Logistics</Link>
+                        )}
+                        {/* DC Portal - DC and ADMIN */}
+                        {(!role || role === 'DC' || role === 'ADMIN') && (
+                            <Link href="/dc" className="hover:text-blue-600 transition-colors text-teal-600 font-semibold">DC Portal</Link>
+                        )}
+                        {/* Vendor - VENDOR and ADMIN */}
+                        {(!role || role === 'VENDOR' || role === 'ADMIN') && (
+                            <Link href="/vendor" className="hover:text-blue-600 transition-colors">Vendor</Link>
+                        )}
+                        {/* Admin menus */}
+                        {(!role || role === 'ADMIN') && (
+                            <>
+                                <Link href="/admin/users" className="hover:text-blue-600 transition-colors">Users</Link>
+                                <Link href="/admin/branches" className="hover:text-blue-600 transition-colors">Branches</Link>
+                                <Link href="/admin/vendors" className="hover:text-blue-600 transition-colors">Vendors</Link>
+                            </>
+                        )}
                     </div>
                 </div>
 
@@ -35,7 +56,9 @@ export async function Navbar() {
                         <>
                             <div className="flex flex-col items-end">
                                 <span className="text-sm font-medium text-slate-900">{user.name}</span>
-                                <span className="text-xs text-slate-500">{user.branchCode || 'Global'}</span>
+                                <span className="text-xs text-slate-500">
+                                    {role} | {user.branchCode || 'Global'}
+                                </span>
                             </div>
                             <form action={async () => {
                                 "use server";
