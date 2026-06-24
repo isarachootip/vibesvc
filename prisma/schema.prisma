@@ -32,6 +32,11 @@ model RepairTicket {
   vendorId      String?
   vendor        Vendor?     @relation(fields: [vendorId], references: [id])
 
+  // SLA Tracking
+  repairDeadline DateTime?
+  overdueDays    Int?
+  totalDays      Int?
+
   // Quotation
   quotationPartsCost Float?
   quotationLaborCost Float?
@@ -91,7 +96,35 @@ model Product {
   sku             String?        // For In-Network
   barcode         String?        // For In-Network
 
+  // Master Data Relations
+  productTypeId   String?
+  productTypeRelation ProductType? @relation(fields: [productTypeId], references: [id])
+  brandId         String?
+  brandRelation   Brand?       @relation(fields: [brandId], references: [id])
+
   tickets         RepairTicket[]
+}
+
+model ProductType {
+  id                 String    @id @default(cuid())
+  nameTh             String
+  nameEn             String
+  slaInWarrantyDays  Int       @default(15)
+  slaOutWarrantyDays Int       @default(30)
+  createdAt          DateTime  @default(now())
+
+  brands             Brand[]
+  products           Product[]
+}
+
+model Brand {
+  id            String       @id @default(cuid())
+  name          String
+  productTypeId String
+  productType   ProductType  @relation(fields: [productTypeId], references: [id])
+  createdAt     DateTime     @default(now())
+
+  products      Product[]
 }
 
 model StatusLog {

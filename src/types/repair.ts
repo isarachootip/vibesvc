@@ -1,23 +1,18 @@
 export enum RepairStatus {
-    ST1_CS_INTAKE = "ST1_CS_INTAKE", // ST = CS สาขาส่งซ่อม
-    ST2_BRANCH_WAIT_DC = "ST2_BRANCH_WAIT_DC", // ST = สาขา รอ DC มารับสินค้า
-    ST3_BRANCH_WAIT_VENDOR = "ST3_BRANCH_WAIT_VENDOR", // ST = สาขา รอ Vendor มารับสินค้า
-    ST4_DC_RECEIVED = "ST4_DC_RECEIVED", // ST = DC มารับสินค้าจากสาขาแล้ว
-    ST5_DC_WAIT_VENDOR = "ST5_DC_WAIT_VENDOR", // ST = DC รอ Vendor มารับสินค้า
-    ST6_BRANCH_WAIT_QUOTATION = "ST6_BRANCH_WAIT_QUOTATION", // ST = สาขา รอ Vendor ตีราคา
-    ST7_DC_WAIT_QUOTATION = "ST7_DC_WAIT_QUOTATION", // ST = DC รอ Vendor ตีราคา
-    ST8_PENDING_APPROVAL = "ST8_PENDING_APPROVAL", // ST = สาขาขออนุมัติราคาจากลูกค้า
-    ST9_VENDOR_NOTIFIED = "ST9_VENDOR_NOTIFIED", // ST = สาขาแจ้งผลการอนุมัติ Vendor
-    ST10_RETURN_UNREPAIRED = "ST10_RETURN_UNREPAIRED", // ST = สาขารอ Vendor ส่งคืนสินค้า (ไม่อนุมัติซ่อม)
-    ST11_WAIT_REPAIRED_RETURN = "ST11_WAIT_REPAIRED_RETURN", // ST = สาขารอ Vendor ส่งคืนสินค้าซ่อมเสร็จ
-    ST12_READY_FOR_PICKUP = "ST12_READY_FOR_PICKUP", // ST = สาขารอลูกค้ารับสินค้าคืน
-    ST13_CLOSED = "ST13_CLOSED", // ST = Closed (ลูกค้ารับสินค้าคืนแล้ว)
-    CANCELLED = "CANCELLED"
+    ST1_CS_INTAKE = "สร้างใบแจ้งซ่อมแล้ว",
+    ST2_GR_RECEIVED = "GR รับสินค้าแล้ว",
+    ST3_DC_RECEIVED = "DC รับสินค้าแล้ว",
+    ST4_WAIT_VENDOR = "รอ Vendor มารับสินค้า",
+    ST5_UNDER_REPAIR = "อยู่ระหว่างซ่อม",
+    ST6_REPAIR_COMPLETE = "ซ่อมเสร็จแล้ว",
+    ST7_CLOSED = "ลูกค้ารับสินค้าแล้ว",
+    CANCELLED = "ใบแจ้งซ่อมถูกยกเลิก"
 }
 
 export enum UserRole {
     CS = "CS", // Customer Service
     GR = "GR", // Goods Receipt & Logistics
+    DC = "DC", // Distribution Center
     VENDOR = "VENDOR",
     ADMIN = "ADMIN"
 }

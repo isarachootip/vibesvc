@@ -5,8 +5,8 @@ import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
-import { createTicket, getBranches } from "@/lib/actions";
-import { PRODUCT_TYPES, DAMAGE_OPTIONS } from "@/lib/constants";
+import { createTicket, getBranches, getProductTypes, getBrands } from "@/lib/actions";
+import { DAMAGE_OPTIONS } from "@/lib/constants";
 
 export default function NewTicketPage() {
     const router = useRouter();
@@ -15,17 +15,14 @@ export default function NewTicketPage() {
     const [branches, setBranches] = useState<any[]>([]);
 
     // State for dynamic fields
-    const [selectedProductType, setSelectedProductType] = useState<string>("");
+    const [productTypes, setProductTypes] = useState<any[]>([]);
+    const [brands, setBrands] = useState<any[]>([]);
+    const [selectedProductTypeId, setSelectedProductTypeId] = useState<string>("");
     const [damageOptions, setDamageOptions] = useState<string[]>(DAMAGE_OPTIONS["default"]);
 
     useEffect(() => {
         const fetchBranches = async () => {
             try {
-                // Dynamic import or separate server action file to avoid client/server issues if needed
-                // But actions can be imported in client components.
-                // However, getBranches is async.
-                // Let's assume we can fetch it. If not, we might need a separate API route or pass it as prop?
-                // Actually, server actions can be called from client components.
                 const data = await getBranches();
                 setBranches(data.filter((b: any) => b.status === "OPEN"));
             } catch (e) {
@@ -35,14 +32,45 @@ export default function NewTicketPage() {
         fetchBranches();
     }, []);
 
-    // Update damage options when product type changes
     useEffect(() => {
-        if (selectedProductType && DAMAGE_OPTIONS[selectedProductType]) {
-            setDamageOptions(DAMAGE_OPTIONS[selectedProductType]);
+        const fetchProductTypes = async () => {
+            try {
+                const pts = await getProductTypes();
+                setProductTypes(pts);
+            } catch (e) {
+                console.error("Failed to load product types", e);
+            }
+        };
+        fetchProductTypes();
+    }, []);
+
+    useEffect(() => {
+        const fetchBrandsForType = async () => {
+            if (selectedProductTypeId) {
+                try {
+                    const b = await getBrands(selectedProductTypeId);
+                    setBrands(b);
+                } catch (e) {
+                    console.error("Failed to load brands", e);
+                }
+            } else {
+                setBrands([]);
+            }
+        };
+        fetchBrandsForType();
+
+        if (selectedProductTypeId) {
+            const pt = productTypes.find(p => p.id === selectedProductTypeId);
+            const nameEn = pt?.nameEn || "";
+            if (nameEn && DAMAGE_OPTIONS[nameEn]) {
+                setDamageOptions(DAMAGE_OPTIONS[nameEn]);
+            } else {
+                setDamageOptions(DAMAGE_OPTIONS["default"]);
+            }
         } else {
             setDamageOptions(DAMAGE_OPTIONS["default"]);
         }
-    }, [selectedProductType]);
+    }, [selectedProductTypeId, productTypes]);
 
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -161,30 +189,25 @@ export default function NewTicketPage() {
                                 <div className="space-y-2">
                                     <Label>Product Category</Label>
                                     <select
-                                        name="productType"
+                                        name="productTypeId"
                                         className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-slate-950"
-                                        value={selectedProductType}
-                                        onChange={(e) => setSelectedProductType(e.target.value)}
+                                        value={selectedProductTypeId}
+                                        onChange={(e) => setSelectedProductTypeId(e.target.value)}
                                         required
                                     >
                                         <option value="">Select Category</option>
-                                        {PRODUCT_TYPES.map((type) => (
-                                            <option key={type} value={type}>{type}</option>
+                                        {productTypes.map((type) => (
+                                            <option key={type.id} value={type.id}>{type.nameTh} ({type.nameEn})</option>
                                         ))}
                                     </select>
                                 </div>
                                 <div className="space-y-2">
                                     <Label>Brand</Label>
-                                    <select name="brand" className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-slate-950">
+                                    <select name="brandId" className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-slate-950">
                                         <option value="">Select Brand</option>
-                                        <option value="Samsung">Samsung</option>
-                                        <option value="LG">LG</option>
-                                        <option value="Electrolux">Electrolux</option>
-                                        <option value="Manmaru">Manmaru</option>
-                                        <option value="Ran Chang Noi">Rang Chang Noi (Local)</option>
-                                        <option value="Makita">Makita</option>
-                                        <option value="Bosch">Bosch</option>
-                                        <option value="Other">Other</option>
+                                        {brands.map((b) => (
+                                            <option key={b.id} value={b.id}>{b.name}</option>
+                                        ))}
                                     </select>
                                 </div>
                             </div>

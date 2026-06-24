@@ -2,6 +2,7 @@ import { getTickets } from "@/lib/actions";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui-components";
 import { BarChart3, Activity, AlertCircle, CheckCircle } from "lucide-react";
 import { DashboardChart } from "@/components/dashboard-chart";
+import { RepairStatus } from "@/types/repair";
 
 export const dynamic = 'force-dynamic';
 
@@ -11,12 +12,15 @@ export default async function DashboardPage() {
 
     // Basic stats calculation based on DB data
     const totalTickets = tickets.length;
-    // Statuses considered 'active' (not closed)
-    const pendingCount = tickets.filter((t: any) => !["CLOSED", "REPAIR_COMPLETED"].includes(t.status)).length;
-    // Statuses needing attention
-    const criticalCount = tickets.filter((t: any) => ["QUOTATION_PENDING", "WAITING_FOR_APPROVAL"].includes(t.status)).length;
-    // Statuses considered completed
-    const completedCount = tickets.filter((t: any) => ["CLOSED", "REPAIR_COMPLETED"].includes(t.status)).length;
+    
+    // Statuses considered 'active' (not closed or cancelled)
+    const pendingCount = tickets.filter((t: any) => t.status !== RepairStatus.ST7_CLOSED && t.status !== RepairStatus.CANCELLED).length;
+    
+    // SLA Overdue count
+    const criticalCount = tickets.filter((t: any) => t.overdueDays > 0).length;
+    
+    // Completed tickets
+    const completedCount = tickets.filter((t: any) => t.status === RepairStatus.ST7_CLOSED).length;
 
     // Group tickets by status for the chart
     const statusCounts = tickets.reduce((acc: any, ticket: any) => {
@@ -25,7 +29,7 @@ export default async function DashboardPage() {
     }, {});
 
     const chartData = Object.keys(statusCounts).map(key => ({
-        name: key.replace(/_/g, ' '),
+        name: key,
         value: statusCounts[key]
     })).sort((a, b) => b.value - a.value);
 
@@ -41,7 +45,7 @@ export default async function DashboardPage() {
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold">{totalTickets}</div>
-                        <p className="text-xs text-muted-foreground">All time</p>
+                        <p className="text-xs text-slate-500">All time</p>
                     </CardContent>
                 </Card>
                 <Card>
@@ -51,17 +55,17 @@ export default async function DashboardPage() {
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold">{pendingCount}</div>
-                        <p className="text-xs text-muted-foreground">Currently in progress</p>
+                        <p className="text-xs text-slate-500">Currently in progress</p>
                     </CardContent>
                 </Card>
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Attention Needed</CardTitle>
-                        <AlertCircle className="h-4 w-4 text-yellow-500" />
+                        <CardTitle className="text-sm font-medium">Overdue (SLA)</CardTitle>
+                        <AlertCircle className="h-4 w-4 text-red-500" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">{criticalCount}</div>
-                        <p className="text-xs text-muted-foreground">Quotations/Approvals pending</p>
+                        <div className="text-2xl font-bold text-red-600">{criticalCount}</div>
+                        <p className="text-xs text-red-500 font-medium">Exceeded SLA limit</p>
                     </CardContent>
                 </Card>
                 <Card>
@@ -71,7 +75,7 @@ export default async function DashboardPage() {
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold">{completedCount}</div>
-                        <p className="text-xs text-muted-foreground">Successfully closed</p>
+                        <p className="text-xs text-slate-500">Customer received</p>
                     </CardContent>
                 </Card>
             </div>
@@ -88,7 +92,7 @@ export default async function DashboardPage() {
                                     <div className="w-2 h-2 rounded-full bg-slate-400 mr-2" />
                                     <div className="ml-4 space-y-1">
                                         <p className="text-sm font-medium leading-none">{ticket.ticketNumber}</p>
-                                        <p className="text-sm text-muted-foreground">
+                                        <p className="text-sm text-slate-500">
                                             {ticket.status}
                                         </p>
                                     </div>

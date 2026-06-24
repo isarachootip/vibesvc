@@ -22,6 +22,7 @@ export async function Navbar() {
                         <Link href="/dashboard" className="hover:text-blue-600 transition-colors">Dashboard</Link>
                         <Link href="/cs" className="hover:text-blue-600 transition-colors">CS Portal</Link>
                         <Link href="/gr" className="hover:text-blue-600 transition-colors">GR Logistics</Link>
+                        <Link href="/dc" className="hover:text-blue-600 transition-colors">DC Portal</Link>
                         <Link href="/vendor" className="hover:text-blue-600 transition-colors">Vendor</Link>
                         <Link href="/admin/users" className="hover:text-blue-600 transition-colors">Users</Link>
                         <Link href="/admin/branches" className="hover:text-blue-600 transition-colors">Branches</Link>

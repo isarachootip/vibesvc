@@ -39,28 +39,20 @@ export default function GRPage() {
         let notes = "";
 
         if (modalMode === "RECEIVE") {
-            // Check if it's a return
-            if (selectedTicket.status === RepairStatus.ST11_WAIT_REPAIRED_RETURN) {
-                status = RepairStatus.ST12_READY_FOR_PICKUP;
-                notes = `Return received at branch. Ready for pickup. Location: ${formData.locationCode}`;
-                additionalData.locationCode = formData.locationCode;
-            } else {
-                // If it's a new intake from CS
-                status = RepairStatus.ST2_BRANCH_WAIT_DC; // Defaulting to Wait DC, user can route differently
-                notes = `Received by ${formData.receiver}. Location: ${formData.locationCode}`;
-                additionalData.grReceiverPerson = formData.receiver;
-                additionalData.locationCode = formData.locationCode;
-            }
+            status = RepairStatus.ST2_GR_RECEIVED;
+            notes = `Received by ${formData.receiver || "GR"}. Location: ${formData.locationCode}`;
+            additionalData.grReceiverPerson = formData.receiver || "GR";
+            additionalData.locationCode = formData.locationCode;
         } else if (modalMode === "SEND_DC") {
-            status = RepairStatus.ST4_DC_RECEIVED; 
+            status = RepairStatus.ST3_DC_RECEIVED; 
             additionalData = { channel: "via_DC", dcReceiver: formData.receiver, dcReceiveDate: new Date(formData.date) };
             notes = `Sent to DC. Receiver: ${formData.receiver}`;
         } else if (modalMode === "SEND_VENDOR") {
-            status = RepairStatus.ST6_BRANCH_WAIT_QUOTATION;
+            status = RepairStatus.ST4_WAIT_VENDOR;
             additionalData = { channel: "DIRECT_VENDOR", vendorReceiver: formData.receiver, vendorReceiveDate: new Date(formData.date) };
             notes = `Sent to Vendor. Receiver: ${formData.receiver}`;
         } else if (modalMode === "CLOSE") {
-            status = RepairStatus.ST13_CLOSED;
+            status = RepairStatus.ST7_CLOSED;
             notes = "Job Closed. Customer picked up.";
         }
 
@@ -70,7 +62,7 @@ export default function GRPage() {
     };
 
     const grTickets = tickets.filter((t: any) =>
-        [RepairStatus.ST1_CS_INTAKE, RepairStatus.ST2_BRANCH_WAIT_DC, RepairStatus.ST3_BRANCH_WAIT_VENDOR, RepairStatus.ST11_WAIT_REPAIRED_RETURN, RepairStatus.ST12_READY_FOR_PICKUP].includes(t.status)
+        [RepairStatus.ST1_CS_INTAKE, RepairStatus.ST2_GR_RECEIVED, RepairStatus.ST6_REPAIR_COMPLETE].includes(t.status)
     );
 
     if (loading) return <div>Loading...</div>;
@@ -84,26 +76,26 @@ export default function GRPage() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <Card className="bg-blue-50 border-blue-100">
                     <CardHeader className="pb-2">
-                        <CardTitle className="text-sm font-medium text-blue-600">Pending Receipt</CardTitle>
+                        <CardTitle className="text-sm font-medium text-blue-600">Pending Receipt (CS Intake)</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">{tickets.filter((t: any) => t.status === RepairStatus.ST1_CS_INTAKE || t.status === RepairStatus.ST11_WAIT_REPAIRED_RETURN).length}</div>
+                        <div className="text-2xl font-bold">{tickets.filter((t: any) => t.status === RepairStatus.ST1_CS_INTAKE).length}</div>
                     </CardContent>
                 </Card>
                 <Card className="bg-amber-50 border-amber-100">
                     <CardHeader className="pb-2">
-                        <CardTitle className="text-sm font-medium text-amber-600">To Dispatch (DC)</CardTitle>
+                        <CardTitle className="text-sm font-medium text-amber-600">Pending Dispatch</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">{tickets.filter((t: any) => t.status === RepairStatus.ST2_BRANCH_WAIT_DC).length}</div>
+                        <div className="text-2xl font-bold">{tickets.filter((t: any) => t.status === RepairStatus.ST2_GR_RECEIVED).length}</div>
                     </CardContent>
                 </Card>
                 <Card className="bg-green-50 border-green-100">
                     <CardHeader className="pb-2">
-                        <CardTitle className="text-sm font-medium text-green-600">To Dispatch (Vendor)</CardTitle>
+                        <CardTitle className="text-sm font-medium text-green-600">Repaired & Ready for Pickup</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">{tickets.filter((t: any) => t.status === RepairStatus.ST3_BRANCH_WAIT_VENDOR).length}</div>
+                        <div className="text-2xl font-bold">{tickets.filter((t: any) => t.status === RepairStatus.ST6_REPAIR_COMPLETE).length}</div>
                     </CardContent>
                 </Card>
             </div>
@@ -115,7 +107,10 @@ export default function GRPage() {
                             <div className="flex items-center justify-between mb-4">
                                 <div className="flex items-center gap-2">
                                     <Badge variant="outline">{ticket.ticketNumber}</Badge>
-                                    <Badge variant={ticket.status === RepairStatus.ST1_CS_INTAKE ? "secondary" : "default"}>
+                                    <Badge variant={
+                                        ticket.status === RepairStatus.ST1_CS_INTAKE ? "secondary" :
+                                        ticket.status === RepairStatus.ST2_GR_RECEIVED ? "info" : "success"
+                                    }>
                                         {ticket.status}
                                     </Badge>
                                 </div>
@@ -131,12 +126,12 @@ export default function GRPage() {
                                 </div>
 
                                 <div className="flex gap-2">
-                                    {(ticket.status === RepairStatus.ST1_CS_INTAKE || ticket.status === RepairStatus.ST11_WAIT_REPAIRED_RETURN) && (
+                                    {ticket.status === RepairStatus.ST1_CS_INTAKE && (
                                         <Button size="sm" onClick={() => handleAction(ticket, "RECEIVE")}>
                                             <PackageCheck className="mr-2 h-4 w-4" /> Receive Item
                                         </Button>
                                     )}
-                                    {(ticket.status === RepairStatus.ST2_BRANCH_WAIT_DC || ticket.status === RepairStatus.ST3_BRANCH_WAIT_VENDOR) && (
+                                    {ticket.status === RepairStatus.ST2_GR_RECEIVED && (
                                         <>
                                             <Button size="sm" variant="outline" onClick={() => handleAction(ticket, "SEND_DC")}>
                                                 <MapPin className="mr-2 h-4 w-4" /> Send to DC
@@ -146,7 +141,7 @@ export default function GRPage() {
                                             </Button>
                                         </>
                                     )}
-                                    {ticket.status === RepairStatus.ST12_READY_FOR_PICKUP && (
+                                    {ticket.status === RepairStatus.ST6_REPAIR_COMPLETE && (
                                         <>
                                             <Link href={`/tablet/pickup/${ticket.id}`} target="_blank">
                                                 <Button size="sm" className="bg-blue-600 hover:bg-blue-700">

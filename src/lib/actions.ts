@@ -16,11 +16,11 @@ export async function createTicket(formData: FormData) {
     const warrantyStatus = formData.get("warrantyStatus") as string;
 
     const type = formData.get("type") as string;
-    const brand = formData.get("brand") as string;
-    const productType = formData.get("productType") as string;
     const sku = formData.get("sku") as string;
     const barcode = formData.get("barcode") as string;
-
+    
+    const productTypeId = formData.get("productTypeId") as string;
+    const brandId = formData.get("brandId") as string;
 
     // Get Branch ID from Session
     const session = await getSession();
@@ -58,6 +58,19 @@ export async function createTicket(formData: FormData) {
                 }
             });
 
+            // Resolve Names from IDs
+            let ptName = formData.get("productType") as string;
+            let brandName = formData.get("brand") as string;
+
+            if (productTypeId) {
+                const pt = await tx.productType.findUnique({ where: { id: productTypeId } });
+                if (pt) ptName = pt.nameTh;
+            }
+            if (brandId) {
+                const b = await tx.brand.findUnique({ where: { id: brandId } });
+                if (b) brandName = b.name;
+            }
+
             // 2. Create Product
             const product = await tx.product.create({
                 data: {
@@ -65,13 +78,15 @@ export async function createTicket(formData: FormData) {
                     serialNumber,
                     issueDescription,
                     warrantyStatus,
-                    type,           // New Field
-                    brand,          // New Field
-                    productType,    // New Field
-                    sku,            // New Field
-                    barcode,        // New Field
-                    damageType,     // New Field
-                    accessories,    // New Field
+                    type,
+                    brand: brandName || null,
+                    productType: ptName || null,
+                    productTypeId: productTypeId || null,
+                    brandId: brandId || null,
+                    sku,
+                    barcode,
+                    damageType,
+                    accessories,
                     images: imageUrls
                 }
             });
@@ -117,14 +132,39 @@ export async function getTickets() {
             where,
             include: {
                 customer: true,
-                product: true,
+                product: {
+                    include: {
+                        productTypeRelation: true,
+                        brandRelation: true
+                    }
+                },
                 branch: true,
             },
             orderBy: {
                 createdAt: 'desc'
             }
         });
-        return tickets;
+        
+        // Dynamically calculate SLA attributes
+        return tickets.map((t: any) => {
+            const today = new Date();
+            const createdAt = new Date(t.createdAt);
+            const totalDays = Math.floor((today.getTime() - createdAt.getTime()) / (1000 * 60 * 60 * 24));
+            
+            let overdueDays = 0;
+            if (t.repairDeadline) {
+                const deadline = new Date(t.repairDeadline);
+                if (today > deadline && t.status !== RepairStatus.ST7_CLOSED && t.status !== RepairStatus.CANCELLED) {
+                    overdueDays = Math.floor((today.getTime() - deadline.getTime()) / (1000 * 60 * 60 * 24));
+                }
+            }
+            
+            return {
+                ...t,
+                totalDays,
+                overdueDays
+            };
+        });
     } catch (error) {
         console.error("Database connection failed", error);
         return []; // Return empty if DB not connected yet
@@ -298,13 +338,36 @@ export async function getTicket(id: string) {
             where: { id },
             include: {
                 customer: true,
-                product: true,
+                product: {
+                    include: {
+                        productTypeRelation: true,
+                        brandRelation: true
+                    }
+                },
                 logs: {
                     orderBy: { timestamp: 'desc' }
                 }
             }
         });
-        return ticket;
+        if (!ticket) return null;
+
+        const today = new Date();
+        const createdAt = new Date(ticket.createdAt);
+        const totalDays = Math.floor((today.getTime() - createdAt.getTime()) / (1000 * 60 * 60 * 24));
+        
+        let overdueDays = 0;
+        if (ticket.repairDeadline) {
+            const deadline = new Date(ticket.repairDeadline);
+            if (today > deadline && ticket.status !== RepairStatus.ST7_CLOSED && ticket.status !== RepairStatus.CANCELLED) {
+                overdueDays = Math.floor((today.getTime() - deadline.getTime()) / (1000 * 60 * 60 * 24));
+            }
+        }
+
+        return {
+            ...ticket,
+            totalDays,
+            overdueDays
+        };
     } catch (error) {
         console.error("Failed to fetch ticket:", error);
         return null;
@@ -313,15 +376,48 @@ export async function getTicket(id: string) {
 
 export async function updateTicketStatus(ticketId: string, status: string, notes?: string, additionalData?: any) {
     try {
+        let updateData: any = {
+            status,
+            ...additionalData
+        };
+
+        // If transitioning to DC received status, calculate SLA deadline
+        if (status === RepairStatus.ST3_DC_RECEIVED) {
+            const dcReceiveDate = additionalData?.dcReceiveDate ? new Date(additionalData.dcReceiveDate) : new Date();
+            updateData.dcReceiveDate = dcReceiveDate;
+
+            // Fetch product and its SLA config
+            const ticket = await prisma.repairTicket.findUnique({
+                where: { id: ticketId },
+                include: { product: { include: { productTypeRelation: true } } }
+            });
+
+            if (ticket) {
+                let slaDays = 15; // default
+                const warrantyStatus = ticket.product.warrantyStatus;
+                const pt = ticket.product.productTypeRelation;
+
+                if (pt) {
+                    slaDays = warrantyStatus === "IN_WARRANTY" 
+                        ? pt.slaInWarrantyDays 
+                        : pt.slaOutWarrantyDays;
+                } else {
+                    slaDays = warrantyStatus === "IN_WARRANTY" ? 15 : 30;
+                }
+
+                const deadline = new Date(dcReceiveDate.getTime() + slaDays * 24 * 60 * 60 * 1000);
+                updateData.repairDeadline = deadline;
+            }
+        }
+
         await prisma.repairTicket.update({
             where: { id: ticketId },
             data: {
-                status,
-                ...additionalData,
+                ...updateData,
                 logs: {
                     create: {
                         status,
-                        updatedBy: "System", // Replace with actual user if Auth available
+                        updatedBy: "System",
                         notes
                     }
                 }
@@ -510,5 +606,29 @@ export async function deleteVendor(id: string) {
     } catch (error) {
         console.error("Failed to delete vendor:", error);
         return { success: false, error: "Failed to delete vendor" };
+    }
+}
+
+export async function getProductTypes() {
+    try {
+        return await prisma.productType.findMany({
+            orderBy: { nameTh: 'asc' }
+        });
+    } catch (e) {
+        console.error("Failed to fetch product types", e);
+        return [];
+    }
+}
+
+export async function getBrands(productTypeId?: string) {
+    try {
+        const where = productTypeId ? { productTypeId } : {};
+        return await prisma.brand.findMany({
+            where,
+            orderBy: { name: 'asc' }
+        });
+    } catch (e) {
+        console.error("Failed to fetch brands", e);
+        return [];
     }
 }
