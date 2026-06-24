@@ -4,12 +4,13 @@ import "./globals.css";
 import { Navbar } from "@/components/navbar";
 import { OfflineIndicator } from "@/components/OfflineIndicator";
 import { cn } from "@/lib/utils";
+import { LanguageProvider } from "@/contexts/LanguageContext";
 
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Service Center App",
-  description: "End-to-End Repair Management",
+  title: "Service Center Hub",
+  description: "ระบบจัดการซ่อม — End-to-End Repair Management",
 };
 
 export default function RootLayout({
@@ -18,13 +19,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="th">
       <body className={cn(inter.className, "min-h-screen antialiased selection:bg-blue-100 selection:text-blue-900")}>
-        <Navbar />
-        <main className="container mx-auto py-6 px-4 relative z-10">
-          {children}
-        </main>
-        <OfflineIndicator />
+        <LanguageProvider>
+          <Navbar />
+          <main className="container mx-auto py-6 px-4 relative z-10">
+            {children}
+          </main>
+          <OfflineIndicator />
+        </LanguageProvider>
       </body>
     </html>
   );

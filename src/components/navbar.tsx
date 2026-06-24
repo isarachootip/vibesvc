@@ -1,13 +1,34 @@
+'use client';
+
 import Link from "next/link";
 import { Wrench } from "lucide-react";
-
-import { getSession, logout } from "@/lib/auth";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { Button } from "./ui-components";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 
-export async function Navbar() {
-    const session = await getSession();
-    const user = session?.user;
+function useSession() {
+    const [user, setUser] = useState<any>(null);
+    useEffect(() => {
+        fetch('/api/me')
+            .then(r => r.ok ? r.json() : null)
+            .then(d => setUser(d?.user || null))
+            .catch(() => {});
+    }, []);
+    return user;
+}
+
+export function Navbar() {
+    const { lang, toggleLang, t } = useLanguage();
+    const user = useSession();
     const role = user?.role;
+    const router = useRouter();
+
+    const handleLogout = async () => {
+        await fetch('/api/logout', { method: 'POST' });
+        router.push('/login');
+        router.refresh();
+    };
 
     return (
         <nav className="sticky top-0 z-50 glass">
@@ -20,56 +41,55 @@ export async function Navbar() {
                         <span className="text-slate-900 tracking-tight">ServiceCenter</span>
                     </Link>
                     <div className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
-                        {/* Dashboard - ADMIN only */}
                         {(!role || role === 'ADMIN') && (
-                            <Link href="/dashboard" className="hover:text-blue-600 transition-colors">Dashboard</Link>
+                            <Link href="/dashboard" className="hover:text-blue-600 transition-colors">{t.nav.dashboard}</Link>
                         )}
-                        {/* CS Portal - CS and ADMIN */}
                         {(!role || role === 'CS' || role === 'ADMIN') && (
-                            <Link href="/cs" className="hover:text-blue-600 transition-colors">CS Portal</Link>
+                            <Link href="/cs" className="hover:text-blue-600 transition-colors">{t.nav.csPortal}</Link>
                         )}
-                        {/* GR Logistics - GR and ADMIN */}
                         {(!role || role === 'GR' || role === 'ADMIN') && (
-                            <Link href="/gr" className="hover:text-blue-600 transition-colors">GR Logistics</Link>
+                            <Link href="/gr" className="hover:text-blue-600 transition-colors">{t.nav.grLogistics}</Link>
                         )}
-                        {/* DC Portal - DC and ADMIN */}
                         {(!role || role === 'DC' || role === 'ADMIN') && (
-                            <Link href="/dc" className="hover:text-blue-600 transition-colors text-teal-600 font-semibold">DC Portal</Link>
+                            <Link href="/dc" className="hover:text-blue-600 transition-colors text-teal-600 font-semibold">{t.nav.dcPortal}</Link>
                         )}
-                        {/* Vendor - VENDOR and ADMIN */}
                         {(!role || role === 'VENDOR' || role === 'ADMIN') && (
-                            <Link href="/vendor" className="hover:text-blue-600 transition-colors">Vendor</Link>
+                            <Link href="/vendor" className="hover:text-blue-600 transition-colors">{t.nav.vendor}</Link>
                         )}
-                        {/* Admin menus */}
                         {(!role || role === 'ADMIN') && (
                             <>
-                                <Link href="/admin/users" className="hover:text-blue-600 transition-colors">Users</Link>
-                                <Link href="/admin/branches" className="hover:text-blue-600 transition-colors">Branches</Link>
-                                <Link href="/admin/vendors" className="hover:text-blue-600 transition-colors">Vendors</Link>
+                                <Link href="/admin/users" className="hover:text-blue-600 transition-colors">{t.nav.users}</Link>
+                                <Link href="/admin/branches" className="hover:text-blue-600 transition-colors">{t.nav.branches}</Link>
+                                <Link href="/admin/vendors" className="hover:text-blue-600 transition-colors">{t.nav.vendors}</Link>
                             </>
                         )}
                     </div>
                 </div>
 
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-3">
+                    {/* Language Toggle */}
+                    <button
+                        onClick={toggleLang}
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 hover:border-blue-300 transition-all shadow-sm"
+                        title={lang === 'th' ? 'Switch to English' : 'เปลี่ยนเป็นภาษาไทย'}
+                    >
+                        <span className="text-base">{lang === 'th' ? '🇹🇭' : '🇬🇧'}</span>
+                        <span className="font-semibold tracking-wide">{lang.toUpperCase()}</span>
+                    </button>
+
                     {user ? (
                         <>
                             <div className="flex flex-col items-end">
                                 <span className="text-sm font-medium text-slate-900">{user.name}</span>
-                                <span className="text-xs text-slate-500">
-                                    {role} | {user.branchCode || 'Global'}
-                                </span>
+                                <span className="text-xs text-slate-500">{role} | {user.branchCode || 'Global'}</span>
                             </div>
-                            <form action={async () => {
-                                "use server";
-                                await logout();
-                            }}>
-                                <Button variant="outline" size="sm">Logout</Button>
-                            </form>
+                            <Button variant="outline" size="sm" onClick={handleLogout}>
+                                {t.nav.logout}
+                            </Button>
                         </>
                     ) : (
                         <Link href="/login">
-                            <Button size="sm">Login</Button>
+                            <Button size="sm">{t.nav.login}</Button>
                         </Link>
                     )}
                 </div>

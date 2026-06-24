@@ -5,8 +5,11 @@ import { Package, Truck, Clock, AlertTriangle, CheckCircle2, Play, Check, Chevro
 import { Button, Card, CardHeader, CardTitle, CardContent, Badge, Input, Label } from "@/components/ui-components";
 import { getTickets, updateTicketStatus, getVendors } from "@/lib/actions";
 import { RepairStatus } from "@/types/repair";
+import { useLanguage } from "@/contexts/LanguageContext";
+
 
 export default function DCPage() {
+    const { t } = useLanguage();
     const [tickets, setTickets] = useState<any[]>([]);
     const [vendors, setVendors] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
@@ -90,15 +93,15 @@ export default function DCPage() {
 
     const overdueCount = tickets.filter(t => t.overdueDays > 0).length;
 
-    if (loading) return <div className="p-8 text-center">Loading DC Dashboard...</div>;
+    if (loading) return <div className="p-8 text-center">{t.dc.title}...</div>;
 
     return (
         <div className="space-y-6">
             <div className="flex items-center justify-between">
-                <h1 className="text-3xl font-bold tracking-tight text-slate-900">Distribution Center (DC) Portal</h1>
+                <h1 className="text-3xl font-bold tracking-tight text-slate-900">{t.dc.title}</h1>
                 {overdueCount > 0 && (
                     <Badge variant="destructive" className="animate-bounce py-1.5 px-3">
-                        <AlertTriangle className="mr-1.5 h-4 w-4" /> {overdueCount} Overdue SLA
+                        <AlertTriangle className="mr-1.5 h-4 w-4" /> {overdueCount} {t.dc.slaOverdue}
                     </Badge>
                 )}
             </div>
@@ -107,39 +110,39 @@ export default function DCPage() {
             <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
                 <Card className="bg-blue-50 border-blue-100">
                     <CardHeader className="pb-2">
-                        <CardTitle className="text-sm font-medium text-blue-600">Pending Inbound</CardTitle>
+                        <CardTitle className="text-sm font-medium text-blue-600">{t.dc.pendingInbound}</CardTitle>
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold text-blue-900">{inboundTickets.length}</div>
-                        <p className="text-xs text-blue-500 mt-1">Awaiting DC receipt</p>
+                        <p className="text-xs text-blue-500 mt-1">{t.dc.awaitingReceipt}</p>
                     </CardContent>
                 </Card>
                 <Card className="bg-amber-50 border-amber-100">
                     <CardHeader className="pb-2">
-                        <CardTitle className="text-sm font-medium text-amber-600">Pending Dispatch</CardTitle>
+                        <CardTitle className="text-sm font-medium text-amber-600">{t.dc.pendingDispatch}</CardTitle>
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold text-amber-900">{dispatchTickets.length}</div>
-                        <p className="text-xs text-amber-500 mt-1">At DC, ready for Vendor</p>
+                        <p className="text-xs text-amber-500 mt-1">{t.dc.atDCReadyVendor}</p>
                     </CardContent>
                 </Card>
                 <Card className="bg-purple-50 border-purple-100">
                     <CardHeader className="pb-2">
-                        <CardTitle className="text-sm font-medium text-purple-600">Under Repair</CardTitle>
+                        <CardTitle className="text-sm font-medium text-purple-600">{t.dc.underRepair}</CardTitle>
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold text-purple-900">{progressTickets.length}</div>
-                        <p className="text-xs text-purple-500 mt-1">Currently with Vendor</p>
+                        <p className="text-xs text-purple-500 mt-1">{t.dc.withVendor}</p>
                     </CardContent>
                 </Card>
                 <Card className={overdueCount > 0 ? "bg-red-50 border-red-100 animate-pulse" : "bg-green-50 border-green-100"}>
                     <CardHeader className="pb-2">
-                        <CardTitle className="text-sm font-medium className={overdueCount > 0 ? 'text-red-600' : 'text-green-600'}">SLA Overdue</CardTitle>
+                        <CardTitle className="text-sm font-medium className={overdueCount > 0 ? 'text-red-600' : 'text-green-600'}">{t.dc.slaOverdue}</CardTitle>
                     </CardHeader>
                     <CardContent>
                         <div className={`text-2xl font-bold ${overdueCount > 0 ? 'text-red-900' : 'text-green-900'}`}>{overdueCount}</div>
                         <p className={`text-xs ${overdueCount > 0 ? 'text-red-500 font-medium' : 'text-green-500'} mt-1`}>
-                            {overdueCount > 0 ? "Attention required" : "All clean"}
+                            {overdueCount > 0 ? t.dc.attentionRequired : t.dc.allClean}
                         </p>
                     </CardContent>
                 </Card>
@@ -148,35 +151,29 @@ export default function DCPage() {
             {/* Tabs */}
             <div className="border-b border-slate-200">
                 <nav className="-mb-px flex space-x-8">
-                    <button
-                        onClick={() => setActiveTab("INBOUND")}
+                    <button onClick={() => setActiveTab("INBOUND")}
                         className={`pb-4 px-1 border-b-2 font-medium text-sm transition-all ${
                             activeTab === "INBOUND" 
                             ? "border-blue-600 text-blue-600" 
                             : "border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300"
-                        }`}
-                    >
-                        1. Inbound Receive ({inboundTickets.length})
+                        }`}>
+                        {t.dc.tab1} ({inboundTickets.length})
                     </button>
-                    <button
-                        onClick={() => setActiveTab("DISPATCH")}
+                    <button onClick={() => setActiveTab("DISPATCH")}
                         className={`pb-4 px-1 border-b-2 font-medium text-sm transition-all ${
                             activeTab === "DISPATCH" 
                             ? "border-blue-600 text-blue-600" 
                             : "border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300"
-                        }`}
-                    >
-                        2. Vendor Dispatch ({dispatchTickets.length})
+                        }`}>
+                        {t.dc.tab2} ({dispatchTickets.length})
                     </button>
-                    <button
-                        onClick={() => setActiveTab("PROGRESS")}
+                    <button onClick={() => setActiveTab("PROGRESS")}
                         className={`pb-4 px-1 border-b-2 font-medium text-sm transition-all ${
                             activeTab === "PROGRESS" 
                             ? "border-blue-600 text-blue-600" 
                             : "border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300"
-                        }`}
-                    >
-                        3. Repair Progress ({progressTickets.length})
+                        }`}>
+                        {t.dc.tab3} ({progressTickets.length})
                     </button>
                 </nav>
             </div>
@@ -197,7 +194,7 @@ export default function DCPage() {
                                         <div className="text-xs text-slate-500">Customer: {ticket.customer.name} | Warranty: {ticket.product.warrantyStatus}</div>
                                     </div>
                                     <Button size="sm" onClick={() => handleAction(ticket, "RECEIVE")}>
-                                        <Package className="mr-2 h-4 w-4" /> Confirm DC Receive
+                                        <Package className="mr-2 h-4 w-4" /> {t.dc.confirmReceive}
                                     </Button>
                                 </CardContent>
                             </Card>
@@ -222,7 +219,7 @@ export default function DCPage() {
                                         <div className="text-xs text-slate-500">SLA Days: {ticket.product?.productTypeRelation?.slaInWarrantyDays || 15} days | Deadline: {ticket.repairDeadline ? new Date(ticket.repairDeadline).toLocaleDateString() : 'N/A'}</div>
                                     </div>
                                     <Button size="sm" variant="default" onClick={() => handleAction(ticket, "DISPATCH")}>
-                                        <Truck className="mr-2 h-4 w-4" /> Dispatch to Vendor
+                                        <Truck className="mr-2 h-4 w-4" /> {t.dc.dispatchVendor}
                                     </Button>
                                 </CardContent>
                             </Card>
@@ -259,11 +256,11 @@ export default function DCPage() {
                                     <div className="flex gap-2">
                                         {ticket.status === RepairStatus.ST4_WAIT_VENDOR && (
                                             <Button size="sm" onClick={() => handleAction(ticket, "PROGRESS_START")}>
-                                                <Play className="mr-2 h-4 w-4" /> Start Repair
+                                                <Play className="mr-2 h-4 w-4" /> {t.dc.startRepair}
                                             </Button>
                                         )}
                                         <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={() => handleAction(ticket, "PROGRESS_END")}>
-                                            <Check className="mr-2 h-4 w-4" /> Complete Repair
+                                            <Check className="mr-2 h-4 w-4" /> {t.dc.completeRepair}
                                         </Button>
                                     </div>
                                 </CardContent>
@@ -282,16 +279,16 @@ export default function DCPage() {
                     <div className="bg-white p-6 rounded-lg w-full max-w-md shadow-xl border border-slate-100">
                         <div className="flex justify-between items-center mb-4">
                             <h3 className="text-lg font-bold text-slate-900">
-                                {modalMode === "RECEIVE" && "Confirm DC Inbound Receive"}
-                                {modalMode === "DISPATCH" && "Dispatch to Repair Vendor"}
-                                {modalMode === "PROGRESS_START" && "Confirm Vendor Started Repair"}
-                                {modalMode === "PROGRESS_END" && "Confirm Repair Completed"}
+                                {modalMode === "RECEIVE" && t.dc.confirmReceive}
+                                {modalMode === "DISPATCH" && t.dc.dispatchVendor}
+                                {modalMode === "PROGRESS_START" && t.dc.startRepair}
+                                {modalMode === "PROGRESS_END" && t.dc.completeRepair}
                             </h3>
                         </div>
                         <div className="space-y-4">
                             {modalMode === "RECEIVE" && (
                                 <div>
-                                    <Label>Receiver / Operator Name</Label>
+                                    <Label>{t.dc.receiver}</Label>
                                     <Input 
                                         value={formData.receiver} 
                                         onChange={(e) => setFormData({ ...formData, receiver: e.target.value })}
@@ -302,7 +299,7 @@ export default function DCPage() {
 
                             {modalMode === "DISPATCH" && (
                                 <div>
-                                    <Label>Select Repair Vendor</Label>
+                                    <Label>{t.dc.selectVendor}</Label>
                                     <select
                                         value={formData.vendorId}
                                         onChange={(e) => setFormData({ ...formData, vendorId: e.target.value })}
@@ -318,7 +315,7 @@ export default function DCPage() {
                             )}
 
                             <div>
-                                <Label>Notes / Observations (Optional)</Label>
+                                <Label>{t.common.notes}</Label>
                                 <Input 
                                     value={formData.notes} 
                                     onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
@@ -338,8 +335,8 @@ export default function DCPage() {
                             ) : null}
 
                             <div className="flex justify-end gap-2 pt-4 border-t border-slate-100">
-                                <Button variant="outline" onClick={() => setModalMode(null)}>Cancel</Button>
-                                <Button onClick={handleSubmit}>Confirm</Button>
+                                <Button variant="outline" onClick={() => setModalMode(null)}>{t.common.cancel}</Button>
+                                <Button onClick={handleSubmit}>{t.common.confirm}</Button>
                             </div>
                         </div>
                     </div>

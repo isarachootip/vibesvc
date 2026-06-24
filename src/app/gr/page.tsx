@@ -6,9 +6,12 @@ import { Button, Card, CardHeader, CardTitle, CardContent, Badge, Input, Label }
 import Link from "next/link";
 import { getTickets, updateTicketStatus } from "@/lib/actions";
 import { RepairStatus } from "@/types/repair";
+import { useLanguage } from "@/contexts/LanguageContext";
+
 
 export default function GRPage() {
-    const [tickets, setTickets] = useState<any[]>([]);
+    const { t } = useLanguage();
+    const [tickets, setTickets] = useState<any[]>([]); 
     const [loading, setLoading] = useState(true);
     const [selectedTicket, setSelectedTicket] = useState<any>(null);
     const [modalMode, setModalMode] = useState<"RECEIVE" | "SEND_DC" | "SEND_VENDOR" | "CLOSE" | null>(null);
@@ -65,18 +68,18 @@ export default function GRPage() {
         [RepairStatus.ST1_CS_INTAKE, RepairStatus.ST2_GR_RECEIVED, RepairStatus.ST6_REPAIR_COMPLETE].includes(t.status)
     );
 
-    if (loading) return <div>Loading...</div>;
+    if (loading) return <div>{t.common.loading}</div>;
 
     return (
         <div className="space-y-6 relative">
             <div className="flex items-center justify-between">
-                <h1 className="text-3xl font-bold tracking-tight">Logistics (GR) Dashboard</h1>
+                <h1 className="text-3xl font-bold tracking-tight">{t.gr.title}</h1>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <Card className="bg-blue-50 border-blue-100">
                     <CardHeader className="pb-2">
-                        <CardTitle className="text-sm font-medium text-blue-600">Pending Receipt (CS Intake)</CardTitle>
+                        <CardTitle className="text-sm font-medium text-blue-600">{t.gr.pendingReceipt}</CardTitle>
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold">{tickets.filter((t: any) => t.status === RepairStatus.ST1_CS_INTAKE).length}</div>
@@ -84,7 +87,7 @@ export default function GRPage() {
                 </Card>
                 <Card className="bg-amber-50 border-amber-100">
                     <CardHeader className="pb-2">
-                        <CardTitle className="text-sm font-medium text-amber-600">Pending Dispatch</CardTitle>
+                        <CardTitle className="text-sm font-medium text-amber-600">{t.gr.pendingDispatch}</CardTitle>
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold">{tickets.filter((t: any) => t.status === RepairStatus.ST2_GR_RECEIVED).length}</div>
@@ -92,7 +95,7 @@ export default function GRPage() {
                 </Card>
                 <Card className="bg-green-50 border-green-100">
                     <CardHeader className="pb-2">
-                        <CardTitle className="text-sm font-medium text-green-600">Repaired & Ready for Pickup</CardTitle>
+                        <CardTitle className="text-sm font-medium text-green-600">{t.gr.readyPickup}</CardTitle>
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold">{tickets.filter((t: any) => t.status === RepairStatus.ST6_REPAIR_COMPLETE).length}</div>
@@ -128,16 +131,16 @@ export default function GRPage() {
                                 <div className="flex gap-2">
                                     {ticket.status === RepairStatus.ST1_CS_INTAKE && (
                                         <Button size="sm" onClick={() => handleAction(ticket, "RECEIVE")}>
-                                            <PackageCheck className="mr-2 h-4 w-4" /> Receive Item
+                                            <PackageCheck className="mr-2 h-4 w-4" /> {t.gr.receiveItem}
                                         </Button>
                                     )}
                                     {ticket.status === RepairStatus.ST2_GR_RECEIVED && (
                                         <>
                                             <Button size="sm" variant="outline" onClick={() => handleAction(ticket, "SEND_DC")}>
-                                                <MapPin className="mr-2 h-4 w-4" /> Send to DC
+                                                <MapPin className="mr-2 h-4 w-4" /> {t.gr.sendToDC}
                                             </Button>
                                             <Button size="sm" onClick={() => handleAction(ticket, "SEND_VENDOR")}>
-                                                <Truck className="mr-2 h-4 w-4" /> Direct to Vendor
+                                                <Truck className="mr-2 h-4 w-4" /> {t.gr.directVendor}
                                             </Button>
                                         </>
                                     )}
@@ -145,11 +148,11 @@ export default function GRPage() {
                                         <>
                                             <Link href={`/tablet/pickup/${ticket.id}`} target="_blank">
                                                 <Button size="sm" className="bg-blue-600 hover:bg-blue-700">
-                                                    <Tablet className="mr-2 h-4 w-4" /> Tablet Handover
+                                                    <Tablet className="mr-2 h-4 w-4" /> {t.gr.tabletHandover}
                                                 </Button>
                                             </Link>
                                             <Button size="sm" variant="outline" onClick={() => handleAction(ticket, "CLOSE")}>
-                                                <CheckCircle className="mr-2 h-4 w-4" /> Manual Close
+                                                <CheckCircle className="mr-2 h-4 w-4" /> {t.gr.manualClose}
                                             </Button>
                                         </>
                                     )}
@@ -160,7 +163,7 @@ export default function GRPage() {
                 ))}
                 {grTickets.length === 0 && (
                     <div className="text-center py-10 text-slate-500">
-                        No items pending logistics action.
+                        {t.gr.noPending}
                     </div>
                 )}
             </div>
@@ -178,7 +181,7 @@ export default function GRPage() {
                         </div>
                         <div className="space-y-4">
                             <div>
-                                <Label>Receiver Name / Driver</Label>
+                                <Label>{t.gr.receiverName}</Label>
                                 <Input
                                     value={formData.receiver}
                                     onChange={(e) => setFormData({ ...formData, receiver: e.target.value })}
@@ -187,7 +190,7 @@ export default function GRPage() {
                             </div>
                             {modalMode === "RECEIVE" && (
                                 <div>
-                                    <Label>Storage Location Code</Label>
+                                    <Label>{t.gr.locationCode}</Label>
                                     <Input
                                         value={formData.locationCode}
                                         onChange={(e) => setFormData({ ...formData, locationCode: e.target.value })}
@@ -206,8 +209,8 @@ export default function GRPage() {
                                 </div>
                             )}
                             <div className="flex justify-end gap-2 pt-4">
-                                <Button variant="outline" onClick={() => setModalMode(null)}>Cancel</Button>
-                                <Button onClick={handleSubmit}>Confirm</Button>
+                                <Button variant="outline" onClick={() => setModalMode(null)}>{t.common.cancel}</Button>
+                                <Button onClick={handleSubmit}>{t.common.confirm}</Button>
                             </div>
                         </div>
                     </div>
